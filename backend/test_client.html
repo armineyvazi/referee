@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Motorcycle Racing API Test Client</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            line-height: 1.6;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            color: #333;
+        }
+        h1, h2, h3 {
+            color: #1a73e8;
+        }
+        .container {
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            padding: 15px;
+            margin-bottom: 20px;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        input, select, button {
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            width: 100%;
+            box-sizing: border-box;
+        }
+        button {
+            background-color: #1a73e8;
+            color: white;
+            cursor: pointer;
+            font-weight: bold;
+            margin-top: 10px;
+        }
+        button:hover {
+            background-color: #155ab7;
+        }
+        .response {
+            background-color: #f5f5f5;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            overflow-x: auto;
+            white-space: pre-wrap;
+            font-family: monospace;
+            margin-top: 10px;
+        }
+        .success {
+            color: #28a745;
+            font-weight: bold;
+        }
+        .error {
+            color: #dc3545;
+            font-weight: bold;
+        }
+        .tabs {
+            display: flex;
+            margin-bottom: 20px;
+            border-bottom: 1px solid #ddd;
+        }
+        .tab {
+            padding: 10px 15px;
+            cursor: pointer;
+            background-color: #f1f1f1;
+            margin-right: 5px;
+            border-radius: 5px 5px 0 0;
+            border: 1px solid #ddd;
+            border-bottom: none;
+        }
+        .tab.active {
+            background-color: #1a73e8;
+            color: white;
+            border-color: #1a73e8;
+        }
+        .tab-content {
+            display: none;
+        }
+        .tab-content.active {
+            display: block;
+        }
+        .log {
+            max-height: 300px;
+            overflow-y: auto;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+    <h1>Motorcycle Racing API Test Client</h1>
+
+    <div class="tabs">
+        <div class="tab active" data-tab="races">Race Creation</div>
+        <div class="tab" data-tab="tournaments">Tournaments</div>
+        <div class="tab" data-tab="groups">Groups</div>
+        <div class="tab" data-tab="riders">Riders</div>
+    </div>
+
+    <div class="tab-content active" id="races-tab">
+        <div class="container">
+            <h2>Create a Race</h2>
+            <p>This will create a new race and automatically handle missing dependencies.</p>
+
+            <div class="form-group">
+                <label for="tournament-id">Tournament ID:</label>
+                <input type="number" id="tournament-id" value="1" min="1">
+            </div>
+
+            <div class="form-group">
+                <label for="group-id">Group ID:</label>
+                <input type="number" id="group-id" value="1" min="1">
+            </div>
+
+            <button id="create-race-btn">Create Race</button>
+
+            <h3>Response:</h3>
+            <div id="race-response" class="response">No response yet</div>
+        </div>
+
+        <div class="container">
+            <h2>Get Race Details</h2>
+
+            <div class="form-group">
+                <label for="race-id">Race ID:</label>
+                <input type="number" id="race-id" value="1" min="1">
+            </div>
+
+            <button id="get-race-btn">Get Race</button>
+
+            <h3>Response:</h3>
+            <div id="race-details-response" class="response">No response yet</div>
+        </div>
+    </div>
+
+    <div class="tab-content" id="tournaments-tab">
+        <div class="container">
+            <h2>Create a Tournament</h2>
+
+            <div class="form-group">
+                <label for="tournament-name">Tournament Name:</label>
+                <input type="text" id="tournament-name" value="Test Tournament">
+            </div>
+
+            <div class="form-group">
+                <label for="lap-limit">Lap Limit:</label>
+                <input type="number" id="lap-limit" value="10" min="1">
+            </div>
+
+            <button id="create-tournament-btn">Create Tournament</button>
+
+            <h3>Response:</h3>
+            <div id="tournament-response" class="response">No response yet</div>
+        </div>
+
+        <div class="container">
+            <h2>Get All Tournaments</h2>
+            <button id="get-tournaments-btn">Get Tournaments</button>
+
+            <h3>Response:</h3>
+            <div id="tournaments-response" class="response">No response yet</div>
+        </div>
+    </div>
+
+    <div class="tab-content" id="groups-tab">
+        <div class="container">
+            <h2>Create a Group</h2>
+
+            <div class="form-group">
+                <label for="group-name">Group Name:</label>
+                <input type="text" id="group-name" value="Test Group">
+            </div>
+
+            <button id="create-group-btn">Create Group</button>
+
+            <h3>Response:</h3>
+            <div id="group-response" class="response">No response yet</div>
+        </div>
+
+        <div class="container">
+            <h2>Get All Groups</h2>
+            <button id="get-groups-btn">Get Groups</button>
+
+            <h3>Response:</h3>
+            <div id="groups-response" class="response">No response yet</div>
+        </div>
+    </div>
+
+    <div class="tab-content" id="riders-tab">
+        <div class="container">
+            <h2>Create a Rider</h2>
+
+            <div class="form-group">
+                <label for="rider-number">Rider Number:</label>
+                <input type="number" id="rider-number" value="23" min="1">
+            </div>
+
+            <div class="form-group">
+                <label for="rider-first-name">First Name:</label>
+                <input type="text" id="rider-first-name" value="Test">
+            </div>
+
+            <div class="form-group">
+                <label for="rider-last-name">Last Name:</label>
+                <input type="text" id="rider-last-name" value="Rider">
+            </div>
+
+            <div class="form-group">
+                <label for="rider-group-id">Group ID:</label>
+                <input type="number" id="rider-group-id" value="1" min="1">
+            </div>
+
+            <div class="form-group">
+                <label for="rider-national-id">National ID:</label>
+                <input type="text" id="rider-national-id" value="1234567890">
+            </div>
+
+            <button id="create-rider-btn">Create Rider</button>
+
+            <h3>Response:</h3>
+            <div id="rider-response" class="response">No response yet</div>
+        </div>
+
+        <div class="container">
+            <h2>Get Riders</h2>
+
+            <div class="form-group">
+                <label for="filter-group-id">Filter by Group ID (optional):</label>
+                <input type="number" id="filter-group-id" placeholder="Leave empty for all riders">
+            </div>
+
+            <button id="get-riders-btn">Get Riders</button>
+
+            <h3>Response:</h3>
+            <div id="riders-response" class="response">No response yet</div>
+        </div>
+    </div>
+
+    <div class="container">
+        <h2>Request Log</h2>
+        <div id="log" class="response log"></div>
+    </div>
+
+    <script>
+        // API base URL
+        const API_URL = 'http://localhost:8080/api';
+
+        // Helper function to make API requests
+        async function apiRequest(endpoint, method = 'GET', body = null) {
+            try {
+                logMessage(`${method} ${API_URL}${endpoint}`);
+                if (body) {
+                    logMessage(`Request Body: ${JSON.stringify(body, null, 2)}`);
+                }
+
+                const options = {
+                    method,
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': '*/*',
+                        'Origin': window.location.origin
+                    }
+                };
+
+                if (body) {
+                    options.body = JSON.stringify(body);
+                }
+
+                const response = await fetch(`${API_URL}${endpoint}`, options);
+                const data = await response.json();
+
+                logMessage(`Response Status: ${response.status}`);
+                logMessage(`Response: ${JSON.stringify(data, null, 2)}`);
+
+                return {
+                    ok: response.ok,
+                    status: response.status,
+                    data
+                };
+            } catch (error) {
+                logMessage(`Error: ${error.message}`, true);
+                return {
+                    ok: false,
+                    error: error.message
+                };
+            }
+        }
+
+        // Add to log
+        function logMessage(message, isError = false) {
+            const log = document.getElementById('log');
+            const entry = document.createElement('div');
+            entry.textContent = `[${new Date().toLocaleTimeString()}] ${message}`;
+            if (isError) {
+                entry.classList.add('error');
+            }
+            log.appendChild(entry);
+            log.scrollTop = log.scrollHeight;
+        }
+
+        // Update response container
+        function updateResponse(containerId, data, isSuccess = true) {
+            const container = document.getElementById(containerId);
+            container.textContent = typeof data === 'string' ? data : JSON.stringify(data, null, 2);
+            container.classList.remove('success', 'error');
+            container.classList.add(isSuccess ? 'success' : 'error');
+        }
+
+        // Tab switching
+        document.querySelectorAll('.tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                // Remove active class from all tabs and contents
+                document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+
+                // Add active class to clicked tab
+                tab.classList.add('active');
+
+                // Show corresponding content
+                const tabId = tab.getAttribute('data-tab');
+                document.getElementById(`${tabId}-tab`).classList.add('active');
+            });
+        });
+
+        // Create Race
+        document.getElementById('create-race-btn').addEventListener('click', async () => {
+            const tournamentId = parseInt(document.getElementById('tournament-id').value);
+            const groupId = parseInt(document.getElementById('group-id').value);
+
+            const response = await apiRequest('/races', 'POST', { tournamentId, groupId });
+
+            if (response.ok) {
+                updateResponse('race-response', response.data);
+            } else {
+                updateResponse('race-response', response.data || response.error, false);
+            }
+        });
+
+        // Get Race
+        document.getElementById('get-race-btn').addEventListener('click', async () => {
+            const raceId = document.getElementById('race-id').value;
+
+            const response = await apiRequest(`/races/${raceId}`);
+
+            if (response.ok) {
+                updateResponse('race-details-response', response.data);
+            } else {
+                updateResponse('race-details-response', response.data || response.error, false);
+            }
+        });
+
+        // Create Tournament
+        document.getElementById('create-tournament-btn').addEventListener('click', async () => {
+            const name = document.getElementById('tournament-name').value;
+            const lapLimit = parseInt(document.getElementById('lap-limit').value);
+
+            const response = await apiRequest('/tournaments', 'POST', { name, lapLimit });
+
+            if (response.ok) {
+                updateResponse('tournament-response', response.data);
+            } else {
+                updateResponse('tournament-response', response.data || response.error, false);
+            }
+        });
+
+        // Get Tournaments
+        document.getElementById('get-tournaments-btn').addEventListener('click', async () => {
+            const response = await apiRequest('/tournaments');
+
+            if (response.ok) {
+                updateResponse('tournaments-response', response.data);
+            } else {
+                updateResponse('tournaments-response', response.data || response.error, false);
+            }
+        });
+
+        // Create Group
+        document.getElementById('create-group-btn').addEventListener('click', async () => {
+            const name = document.getElementById('group-name').value;
+
+            const response = await apiRequest('/groups', 'POST', { name });
+
+            if (response.ok) {
+                updateResponse('group-response', response.data);
+            } else {
+                updateResponse('group-response', response.data || response.error, false);
+            }
+        });
+
+        // Get Groups
+        document.getElementById('get-groups-btn').addEventListener('click', async () => {
+            const response = await apiRequest('/groups');
+
+            if (response.ok) {
+                updateResponse('groups-response', response.data);
+            } else {
+                updateResponse('groups-response', response.data || response.error, false);
+            }
+        });
+
+        // Create Rider
+        document.getElementById('create-rider-btn').addEventListener('click', async () => {
+            const number = parseInt(document.getElementById('rider-number').value);
+            const firstName = document.getElementById('rider-first-name').value;
+            const lastName = document.getElementById('rider-last-name').value;
+            const groupId = parseInt(document.getElementById('rider-group-id').value);
+            const nationalId = document.getElementById('rider-national-id').value;
+
+            // Generate unique national ID if empty
+            const uniqueId = nationalId || Date.now().toString().substring(0, 10);
+
+            const response = await apiRequest('/riders', 'POST', {
+                number,
+                firstName,
+                lastName,
+                groupId,
+                nationalId: uniqueId,
+                motorcycle: "Sample Motorcycle",
+                teamName: "Sample Team",
+                phoneNumber: "09123456789"
+            });
+
+            if (response.ok) {
+                updateResponse('rider-response', response.data);
+            } else {
+                updateResponse('rider-response', response.data || response.error, false);
+            }
+        });
+
+        // Get Riders
+        document.getElementById('get-riders-btn').addEventListener('click', async () => {
+            const groupId = document.getElementById('filter-group-id').value;
+            const endpoint = groupId ? `/riders?groupId=${groupId}` : '/riders';
+
+            const response = await apiRequest(endpoint);
+
+            if (response.ok) {
+                updateResponse('riders-response', response.data);
+            } else {
+                updateResponse('riders-response', response.data || response.error, false);
+            }
+        });
+
+        // Initial check of API health
+        (async function() {
+            try {
+                const response = await fetch(`${API_URL}/health`);
+                if (response.ok) {
+                    logMessage('✅ API is healthy and responding');
+                } else {
+                    logMessage('⚠️ API responded with status: ' + response.status, true);
+                }
+            } catch (error) {
+                logMessage('❌ Cannot connect to API. Make sure the server is running at ' + API_URL, true);
+            }
+        })();
+    </script>
+</body>
+</html>

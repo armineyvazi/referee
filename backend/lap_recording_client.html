@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Race Lap Recording Test Client</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+            color: #333;
+        }
+        h1, h2, h3 {
+            color: #1a73e8;
+        }
+        .container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+        .panel {
+            background-color: #fff;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            flex: 1;
+            min-width: 300px;
+        }
+        .rider-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 10px;
+            margin-top: 20px;
+        }
+        .rider-card {
+            background-color: #e8f0fe;
+            border-radius: 4px;
+            padding: 15px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .rider-card:hover {
+            background-color: #d2e3fc;
+            transform: translateY(-2px);
+        }
+        .rider-card.selected {
+            background-color: #1a73e8;
+            color: white;
+        }
+        .rider-number {
+            font-size: 24px;
+            font-weight: bold;
+        }
+        .rider-name {
+            font-size: 14px;
+            margin-top: 5px;
+        }
+        .btn {
+            background-color: #1a73e8;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            padding: 10px 15px;
+            font-size: 16px;
+            cursor: pointer;
+            margin: 5px;
+            transition: background-color 0.2s;
+        }
+        .btn:hover {
+            background-color: #1557b0;
+        }
+        .btn:active {
+            transform: translateY(1px);
+        }
+        .btn-danger {
+            background-color: #ea4335;
+        }
+        .btn-danger:hover {
+            background-color: #d33426;
+        }
+        .btn-success {
+            background-color: #34a853;
+        }
+        .btn-success:hover {
+            background-color: #2d9249;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        input, select {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            font-size: 16px;
+        }
+        .log-panel {
+            max-height: 400px;
+            overflow-y: auto;
+            background-color: #f8f9fa;
+            border-radius: 4px;
+            padding: 10px;
+            font-family: monospace;
+        }
+        .log-entry {
+            margin-bottom: 5px;
+            padding: 5px;
+            border-bottom: 1px solid #e9ecef;
+        }
+        .success {
+            color: #34a853;
+        }
+        .error {
+            color: #ea4335;
+        }
+        .timestamp {
+            color: #5f6368;
+            font-size: 12px;
+        }
+        .lap-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        .lap-table th, .lap-table td {
+            border: 1px solid #e0e0e0;
+            padding: 8px 12px;
+            text-align: left;
+        }
+        .lap-table th {
+            background-color: #f1f3f4;
+            font-weight: bold;
+        }
+        .lap-table tr:nth-child(even) {
+            background-color: #f8f9fa;
+        }
+        .lap-table tr:hover {
+            background-color: #e8f0fe;
+        }
+        .active-tab {
+            background-color: #1a73e8;
+            color: white;
+        }
+        .tabs {
+            display: flex;
+            margin-bottom: 20px;
+            border-bottom: 1px solid #e0e0e0;
+        }
+        .tab {
+            padding: 10px 20px;
+            cursor: pointer;
+            border-radius: 4px 4px 0 0;
+        }
+        .tab-content {
+            display: none;
+        }
+        .tab-content.active {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <h1>Race Lap Recording Test Client</h1>
+
+    <div class="container">
+        <div class="panel">
+            <h2>Race Setup</h2>
+            <div class="form-group">
+                <label for="race-id">Race ID:</label>
+                <input type="number" id="race-id" value="1" min="1">
+            </div>
+            <button class="btn" id="load-race-btn">Load Race</button>
+
+            <div id="race-info" style="margin-top: 20px; display: none;">
+                <h3>Race Information</h3>
+                <div id="race-details"></div>
+            </div>
+        </div>
+
+        <div class="panel">
+            <h2>API Configuration</h2>
+            <div class="form-group">
+                <label for="api-url">API Base URL:</label>
+                <input type="text" id="api-url" value="http://localhost:8080/api">
+            </div>
+            <button class="btn" id="test-api-btn">Test Connection</button>
+            <div id="api-status" style="margin-top: 10px;"></div>
+        </div>
+    </div>
+
+    <div id="race-panel" class="panel" style="margin-top: 20px; display: none;">
+        <div class="tabs">
+            <div class="tab active-tab" data-tab="record-lap">Record Lap</div>
+            <div class="tab" data-tab="undo-lap">Undo Lap</div>
+            <div class="tab" data-tab="race-stats">Race Statistics</div>
+            <div class="tab" data-tab="finish-race">Finish Race</div>
+        </div>
+
+        <div class="tab-content active" id="record-lap-tab">
+            <h2>Record Lap</h2>
+            <p>Click on a rider to record a lap crossing.</p>
+
+            <div class="rider-grid" id="riders-grid"></div>
+        </div>
+
+        <div class="tab-content" id="undo-lap-tab">
+            <h2>Undo Lap</h2>
+            <p>Select a rider to undo their last lap.</p>
+
+            <div class="form-group">
+                <label for="undo-rider-select">Rider:</label>
+                <select id="undo-rider-select">
+                    <option value="">Select rider...</option>
+                </select>
+            </div>
+
+            <button class="btn btn-danger" id="undo-lap-btn">Undo Last Lap</button>
+        </div>
+
+        <div class="tab-content" id="race-stats-tab">
+            <h2>Race Statistics</h2>
+            <button class="btn" id="refresh-stats-btn">Refresh Statistics</button>
+
+            <div id="stats-container" style="margin-top: 20px;">
+                <table class="lap-table" id="stats-table">
+                    <thead>
+                        <tr>
+                            <th>Position</th>
+                            <th>Number</th>
+                            <th>Rider</th>
+                            <th>Laps</th>
+                            <th>Last Lap</th>
+                            <th>Best Lap</th>
+                        </tr>
+                    </thead>
+                    <tbody id="stats-table-body"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="tab-content" id="finish-race-tab">
+            <h2>Finish Race</h2>
+            <p>Mark the race as finished and calculate final rankings.</p>
+            <button class="btn btn-success" id="finish-race-btn">Finish Race</button>
+
+            <div id="final-rankings" style="margin-top: 20px; display: none;">
+                <h3>Final Rankings</h3>
+                <table class="lap-table" id="rankings-table">
+                    <thead>
+                        <tr>
+                            <th></th>Rank</th>
+                            <th>Number</th>
+                            <th>Rider</th>
+                            <th>Laps Completed</th>
+                            <th>Total Time</th>
+                        </tr>
+                    </thead>
+                    <tbody id="rankings-table-body"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="panel" style="margin-top: 20px;">
+        <h2>Log</h2>
+        <button class="btn" id="clear-log-btn">Clear Log</button>
+        <div class="log-panel" id="log-panel"></div>
+    </div>
+
+    <script>
+        // Configuration
+        let apiBaseUrl = 'http://localhost:8080/api';
+        let currentRaceId = 1;
+        let raceData = null;
+        let riders = [];
+        let lapData = {};
+
+        // DOM Elements
+        const apiUrlInput = document.getElementById('api-url');
+        const raceIdInput = document.getElementById('race-id');
+        const testApiBtn = document.getElementById('test-api-btn');
+        const loadRaceBtn = document.getElementById('load-race-btn');
+        const racePanel = document.getElementById('race-panel');
+        const raceInfo = document.getElementById('race-info');
+        const raceDetails = document.getElementById('race-details');
+        const ridersGrid = document.getElementById('riders-grid');
+        const undoRiderSelect = document.getElementById('undo-rider-select');
+        const undoLapBtn = document.getElementById('undo-lap-btn');
+        const refreshStatsBtn = document.getElementById('refresh-stats-btn');
+        const statsTableBody = document.getElementById('stats-table-body');
+        const finishRaceBtn = document.getElementById('finish-race-btn');
+        const finalRankings = document.getElementById('final-rankings');
+        const rankingsTableBody = document.getElementById('rankings-table-body');
+        const logPanel = document.getElementById('log-panel');
+        const clearLogBtn = document.getElementById('clear-log-btn');
+        const apiStatus = document.getElementById('api-status');
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            // Set API URL from localStorage if available
+            if (localStorage.getItem('apiBaseUrl')) {
+                apiUrlInput.value = localStorage.getItem('apiBaseUrl');
+                apiBaseUrl = apiUrlInput.value;
+            }
+
+            // Set race ID from localStorage if available
+            if (localStorage.getItem('raceId')) {
+                raceIdInput.value = localStorage.getItem('raceId');
+                currentRaceId = parseInt(raceIdInput.value);
+            }
+
+            // Setup event listeners
+            setupEventListeners();
+
+            // Setup tabs
+            setupTabs();
+
+            // Log initialization
+            logMessage('Client initialized');
+        });
+
+        // Setup event listeners
+        function setupEventListeners() {
+            testApiBtn.addEventListener('click', testApiConnection);
+
+            apiUrlInput.addEventListener('change', () => {
+                apiBaseUrl = apiUrlInput.value.trim();
+                localStorage.setItem('apiBaseUrl', apiBaseUrl);
+            });
+
+            raceIdInput.addEventListener('change', () => {
+                currentRaceId = parseInt(raceIdInput.value);
+                localStorage.setItem('raceId', currentRaceId);
+            });
+
+            loadRaceBtn.addEventListener('click', loadRace);
+            undoLapBtn.addEventListener('click', undoLap);
+            refreshStatsBtn.addEventListener('click', loadRaceStatistics);
+            finishRaceBtn.addEventListener('click', finishRace);
+            clearLogBtn.addEventListener('click', () => {
+                logPanel.innerHTML = '';
+            });
+        }
+
+        // Setup tabs
+        function setupTabs() {
+            const tabs = document.querySelectorAll('.tab');
+            const tabContents = document.querySelectorAll('.tab-content');
+
+            tabs.forEach(tab => {
+                tab.addEventListener('click', () => {
+                    // Remove active class from all tabs
+                    tabs.forEach(t => t.classList.remove('active-tab'));
+                    tabContents.forEach(c => c.classList.remove('active'));
+
+                    // Add active class to current tab
+                    tab.classList.add('active-tab');
+                    const tabId = tab.getAttribute('data-tab');
+                    document.getElementById(`${tabId}-tab`).classList.add('active');
+                });
+            });
+        }
+
+        // Test API connection
+        async function testApiConnection() {
+            try {
+                apiStatus.innerHTML = 'Testing connection...';
+                apiStatus.className = '';
+
+                const response = await fetch(`${apiBaseUrl}/health`);
+                if (response.ok) {
+                    apiStatus.innerHTML = '✅ API is healthy';
+                    apiStatus.className = 'success';
+                    logMessage('API connection successful', true);
+                } else {
+                    apiStatus.innerHTML = '❌ API returned status: ' + response.status;
+                    apiStatus.className = 'error';
+                    logMessage('API connection failed: ' + response.status, false);
+                }
+            } catch (error) {
+                apiStatus.innerHTML = '❌ API connection failed';
+                apiStatus.className = 'error';
+                logMessage('API connection error: ' + error.message, false);
+            }
+        }
+
+        // Load race data
+        async function loadRace() {
+            try {
+                logMessage(`Loading race ${currentRaceId}...`);
+
+                const response = await fetch(`${apiBaseUrl}/races/${currentRaceId}`);
+                if (!response.ok) {
+                    throw new Error(`API returned status: ${response.status}`);
+                }
+
+                raceData = await response.json();
+                logMessage(`Race ${currentRaceId} loaded successfully`, true);
+
+                // Display race info
+                displayRaceInfo();
+
+                // Show race panel
+                racePanel.style.display = 'block';
+
+                // Update rider grid
+                updateRiderGrid();
+
+                // Update undo rider select
+                updateUndoRiderSelect();
+
+                // Load race statistics
+                loadRaceStatistics();
+            } catch (error) {
+                logMessage(`Failed to load race: ${error.message}`, false);
+            }
+        }
+
+        // Display race info
+        function displayRaceInfo() {
+            if (!raceData) return;
+
+            raceDetails.innerHTML = `
+                <p><strong>Tournament:</strong> ${raceData.tournamentName}</p>
+                <p><strong>Group:</strong> ${raceData.groupName}</p>
+                <p><strong>Status:</strong> ${raceData.status}</p>
+                <p><strong>Lap Limit:</strong> ${raceData.lapLimit}</p>
+                <p><strong>Start Time:</strong> ${new Date(raceData.startTime).toLocaleString()}</p>
+                <p><strong>Riders:</strong> ${raceData.riders.length}</p>
+            `;
+
+            raceInfo.style.display = 'block';
+        }
+
+        // Update rider grid
+        function updateRiderGrid() {
+            ridersGrid.innerHTML = '';
+
+            if (!raceData || !raceData.riders) return;
+
+            riders = raceData.riders;
+            riders.forEach(rider => {
+                const riderCard = document.createElement('div');
+                riderCard.className = 'rider-card';
+                riderCard.innerHTML = `
+                    <div class="rider-number">${rider.number}</div>
+                    <div class="rider-name">${rider.firstName} ${rider.lastName}</div>
+                `;
+
+                // Count laps for this rider
+                const riderLaps = raceData.lapData[rider.id] || [];
+                if (riderLaps.length > 0) {
+                    const lapCountElement = document.createElement('div');
+                    lapCountElement.textContent = `Laps: ${riderLaps.length}`;
+                    riderCard.appendChild(lapCountElement);
+                }
+
+                riderCard.addEventListener('click', () => recordLap(rider.id));
+                ridersGrid.appendChild(riderCard);
+            });
+        }
+
+        // Update undo rider select
+        function updateUndoRiderSelect() {
+            undoRiderSelect.innerHTML = '<option value="">Select rider...</option>';
+
+            if (!riders) return;
+
+            riders.forEach(rider => {
+                const option = document.createElement('option');
+                option.value = rider.id;
+                option.textContent = `#${rider.number} - ${rider.firstName} ${rider.lastName}`;
+                undoRiderSelect.appendChild(option);
+            });
+        }
+
+        // Record lap
+        async function recordLap(riderId) {
+            try {
+                const rider = riders.find(r => r.id === riderId);
+                logMessage(`Recording lap for rider #${rider.number} (ID: ${riderId})...`);
+
+                const response = await fetch(`${apiBaseUrl}/races/${currentRaceId}/record-lap`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ riderId }),
+                });
+
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.message || `Error: ${response.status}`);
+                }
+
+                const result = await response.json();
+                logMessage(`Lap recorded successfully for rider #${rider.number}`, true);
+
+                // Reload race data to update UI
+                loadRace();
+
+                // Flash the rider card to show it was recorded
+                flashRiderCard(riderId);
+
+                return result;
+            } catch (error) {
+                logMessage(`Failed to record lap: ${error.message}`, false);
+                return null;
+            }
+        }
+
+        // Flash rider card for visual feedback
+        function flashRiderCard(riderId) {
+            const riderCards = document.querySelectorAll('.rider-card');
+            riderCards.forEach((card, index) => {
+                if (riders[index].id === riderId) {
+                    card.style.backgroundColor = '#34a853';
+                    card.style.color = 'white';
+
+                    setTimeout(() => {
+                        card.style.backgroundColor = '';
+                        card.style.color = '';
+                    }, 500);
+                }
+            });
+        }
+
+        // Undo lap
+        async function undoLap() {
+            const riderId = parseInt(undoRiderSelect.value);
+            if (!riderId) {
+                logMessage('Please select a rider to undo lap', false);
+                return;
+            }
+
+            try {
+                const rider = riders.find(r => r.id === riderId);
+                logMessage(`Undoing last lap for rider #${rider.number} (ID: ${riderId})...`);
+
+                const response = await fetch(`${apiBaseUrl}/races/${currentRaceId}/undo-lap`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ riderId }),
+                });
+
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.message || `Error: ${response.status}`);
+                }
+
+                const result = await response.json();
+                logMessage(`Last lap undone for rider #${rider.number}`, true);
+
+                // Reload race data to update UI
+                loadRace();
+
+                return result;
+            } catch (error) {
+                logMessage(`Failed to undo lap: ${error.message}`, false);
+                return null;
+            }
+        }
+
+        // Load race statistics
+        async function loadRaceStatistics() {
+            try {
+                logMessage(`Loading statistics for race ${currentRaceId}...`);
+
+                const response = await fetch(`${apiBaseUrl}/races/${currentRaceId}/statistics`);
+                if (!response.ok) {
+                    throw new Error(`API returned status: ${response.status}`);
+                }
+
+                const stats = await response.json();
+                logMessage(`Statistics loaded successfully`, true);
+
+                // Display statistics
+                displayStatistics(stats);
+            } catch (error) {
+                logMessage(`Failed to load statistics: ${error.message}`, false);
+            }
+        }
+
+        // Display statistics
+        function displayStatistics(stats) {
+            statsTableBody.innerHTML = '';
+
+            if (!stats || !stats.Rankings) {
+                statsTableBody.innerHTML = '<tr><td colspan="6">No statistics available</td></tr>';
+                return;
+            }
+
+            stats.Rankings.forEach(rider => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${rider.rank || '-'}</td>
+                    <td>${getRiderNumber(rider.riderId)}</td>
+                    <td>${getRiderName(rider.riderId)}</td>
+                    <td>${rider.lapsCompleted || 0}</td>
+                    <td>${formatTime(rider.lastLapTime) || '-'}</td>
+                    <td>${formatTime(rider.bestLapTime) || '-'}</td>
+                `;
+                statsTableBody.appendChild(row);
+            });
+        }
+
+        // Finish race
+        async function finishRace() {
+            try {
+                logMessage(`Finishing race ${currentRaceId}...`);
+
+                const response = await fetch(`${apiBaseUrl}/races/${currentRaceId}/finish`, {
+                    method: 'POST',
+                });
+
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.message || `Error: ${response.status}`);
+                }
+
+                const result = await response.json();
+                logMessage(`Race finished successfully`, true);
+
+                // Display final rankings
+                displayFinalRankings(result.finalRankings);
+
+                // Show final rankings
+                finalRankings.style.display = 'block';
+
+                // Disable finish button
+                finishRaceBtn.disabled = true;
+
+                // Reload race data to update UI
+                loadRace();
+
+                return result;
+            } catch (error) {
+                logMessage(`Failed to finish race: ${error.message}`, false);
+                return null;
+            }
+        }
+
+        // Display final rankings
+        function displayFinalRankings(rankings) {
+            rankingsTableBody.innerHTML = '';
+
+            if (!rankings || !rankings.length) {
+                rankingsTableBody.innerHTML = '<tr><td colspan="5">No rankings available</td></tr>';
+                return;
+            }
+
+            rankings.forEach(rank => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${rank.rank}</td>
+                    <td>${rank.riderNumber}</td>
+                    <td>${rank.riderName}</td>
+                    <td>${rank.lapsCompleted}</td>
+                    <td>${rank.totalTime || '-'}</td>
+                `;
+                rankingsTableBody.appendChild(row);
+            });
+        }
+
+        // Helper functions
+        function getRiderNumber(riderId) {
+            const rider = riders.find(r => r.id === riderId);
+            return rider ? rider.number : '?';
+        }
+
+        function getRiderName(riderId) {
+            const rider = riders.find(r => r.id === riderId);
+            return rider ? `${rider.firstName} ${rider.lastName}` : 'Unknown';
+        }
+
+        function formatTime(milliseconds) {
+            if (!milliseconds) return '-';
+
+            const totalSeconds = milliseconds / 1000;
+            const minutes = Math.floor(totalSeconds / 60);
+            const seconds = Math.floor(totalSeconds % 60);
+            const ms = Math.floor((totalSeconds - Math.floor(totalSeconds)) * 1000);
+
+            return `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}.${ms.toString().padStart(3, '0')}`;
+        }
+
+        function logMessage(message, isSuccess = null) {
+            const logEntry = document.createElement('div');
+            logEntry.className = 'log-entry';
+
+            if (isSuccess === true) {
+                logEntry.classList.add('success');
+            } else if (isSuccess === false) {
+                logEntry.classList.add('error');
+            }
+
+            const timestamp = new Date().toLocaleTimeString();
+            logEntry.innerHTML = `<span class="timestamp">[${timestamp}]</span> ${message}`;
+
+            logPanel.insertBefore(logEntry, logPanel.firstChild);
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,638 @@
+openapi: 3.0.3
+info:
+  title: Motorcycle Racing Tournament Management API
+  description: |
+    Backend API for managing motorcycle racing tournaments, groups, riders, races, and real-time race tracking.
+    
+    **Key Features:**
+    - Group management (e.g., "۲۵۰ جوانان", "۴۵۰ متوسط")
+    - Rider registration with Persian/English support
+    - Tournament and race creation
+    - Real-time WebSocket updates for live race tracking
+    - Judge panel integration for lap recording
+  version: 1.0.0
+  contact:
+    name: API Support
+    email: support@racing-system.com
+
+servers:
+  - url: http://localhost:8080
+    description: Local development server
+  - url: https://api.racing-system.com
+    description: Production server
+
+tags:
+  - name: Groups
+    description: Racing group management (250cc Juniors, 450cc Intermediate, etc.)
+  - name: Riders
+    description: Rider registration and management
+  - name: Tournaments
+    description: Tournament creation and management
+  - name: Races
+    description: Race creation and management
+  - name: WebSocket
+    description: Real-time race updates
+
+paths:
+  /api/groups:
+    get:
+      tags:
+        - Groups
+      summary: Get all racing groups
+      description: |
+        Retrieves all available racing groups with rider counts.
+        
+        **Why needed:** 
+        - Dropdown in rider registration form
+        - Group selection in race creation
+        - Group management UI display
+      responses:
+        '200':
+          description: List of all groups
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Group'
+              example:
+                - id: 1
+                  name: "۲۵۰ جوانان"
+                  riderCount: 15
+                  createdAt: "2025-01-15T10:00:00Z"
+                - id: 2
+                  name: "۴۵۰ متوسط"
+                  riderCount: 12
+                  createdAt: "2025-01-15T10:05:00Z"
+    
+    post:
+      tags:
+        - Groups
+      summary: Create a new racing group
+      description: |
+        Creates a new racing category/group.
+        
+        **Why needed:**
+        - Admin can create custom racing categories
+        - Supports both Persian and English names
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - name
+              properties:
+                name:
+                  type: string
+                  example: "۲۵۰ جوانان"
+      responses:
+        '201':
+          description: Group created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Group'
+        '400':
+          description: Invalid input or duplicate group name
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /api/groups/{id}:
+    delete:
+      tags:
+        - Groups
+      summary: Delete a racing group
+      description: |
+        Deletes a racing group. Should fail if riders are registered in this group.
+        
+        **Why needed:**
+        - Admin can remove unused groups
+        - Prevents deletion of groups with registered riders
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+          example: 1
+      responses:
+        '204':
+          description: Group deleted successfully
+        '400':
+          description: Cannot delete group with registered riders
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error: "Cannot delete group"
+                message: "This group has 5 registered riders"
+                code: "GROUP_HAS_RIDERS"
+        '404':
+          description: Group not found
+
+  /api/riders:
+    get:
+      tags:
+        - Riders
+      summary: Get all riders
+      description: |
+        Retrieves all registered riders with their group information.
+        
+        **Why needed:**
+        - Display all registered riders
+        - Filter riders by group for race creation
+      parameters:
+        - name: groupId
+          in: query
+          description: Filter riders by group ID
+          schema:
+            type: integer
+          example: 1
+      responses:
+        '200':
+          description: List of all riders
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Rider'
+    
+    post:
+      tags:
+        - Riders
+      summary: Register a new rider
+      description: |
+        Registers a new rider in the system.
+        
+        **Why needed:**
+        - Admin registers riders before tournaments
+        - Validates unique rider numbers
+        - Associates riders with groups
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RiderInput'
+            example:
+              number: 23
+              firstName: "علی"
+              lastName: "محمدی"
+              groupId: 1
+              motorcycle: "Honda CRF250"
+              teamName: "تیم سرعت"
+              phoneNumber: "09123456789"
+              nationalId: "0012345678"
+      responses:
+        '201':
+          description: Rider registered successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Rider'
+        '400':
+          description: Invalid input or duplicate rider number
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error: "Duplicate rider number"
+                message: "Rider number 23 already exists"
+                code: "DUPLICATE_RIDER_NUMBER"
+
+  /api/riders/{id}:
+    get:
+      tags:
+        - Riders
+      summary: Get rider by ID
+      description: Get detailed information about a specific rider
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Rider details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Rider'
+        '404':
+          description: Rider not found
+    
+    put:
+      tags:
+        - Riders
+      summary: Update rider information
+      description: Update an existing rider's details
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RiderInput'
+      responses:
+        '200':
+          description: Rider updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Rider'
+        '400':
+          description: Invalid input
+        '404':
+          description: Rider not found
+    
+    delete:
+      tags:
+        - Riders
+      summary: Delete a rider
+      description: |
+        Deletes a rider from the system.
+        
+        **Why needed:**
+        - Remove riders who withdraw from tournament
+        - Clean up test data
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '204':
+          description: Rider deleted successfully
+        '404':
+          description: Rider not found
+
+  /api/tournaments:
+    get:
+      tags:
+        - Tournaments
+      summary: Get all tournaments
+      description: |
+        Retrieves all tournaments with their status.
+        
+        **Why needed:**
+        - Display tournament list on main page
+        - Show active/finished tournaments
+      responses:
+        '200':
+          description: List of all tournaments
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Tournament'
+    
+    post:
+      tags:
+        - Tournaments
+      summary: Create a new tournament
+      description: |
+        Creates a new tournament.
+        
+        **Why needed:**
+        - Admin creates tournaments with custom lap limits
+        - Each tournament can have multiple races (one per group)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - name
+                - lapLimit
+              properties:
+                name:
+                  type: string
+                  example: "مسابقات قهرمانی زمستان"
+                lapLimit:
+                  type: integer
+                  minimum: 1
+                  example: 10
+      responses:
+        '201':
+          description: Tournament created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Tournament'
+        '400':
+          description: Invalid input
+
+  /api/tournaments/{id}:
+    get:
+      tags:
+        - Tournaments
+      summary: Get tournament details
+      description: Get detailed information about a specific tournament
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Tournament details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Tournament'
+        '404':
+          description: Tournament not found
+
+  /api/races:
+    post:
+      tags:
+        - Races
+      summary: Create a new race
+      description: |
+        Creates a new race within a tournament for a specific group.
+        
+        **Why needed:**
+        - Judge selects group → system creates race with all riders in that group
+        - Automatically fetches all riders in the selected group
+        - Starts the race and opens judge panel
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - tournamentId
+                - groupId
+              properties:
+                tournamentId:
+                  type: integer
+                  example: 1
+                groupId:
+                  type: integer
+                  example: 1
+      responses:
+        '201':
+          description: Race created and started
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  race:
+                    $ref: '#/components/schemas/Race'
+                  riders:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Rider'
+        '400':
+          description: Invalid input or no riders in group
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error: "Cannot create race"
+                message: "No riders registered in this group"
+                code: "NO_RIDERS_IN_GROUP"
+
+  /api/races/{id}:
+    get:
+      tags:
+        - Races
+      summary: Get race details
+      description: |
+        Get current race state with all participants and their lap data.
+        
+        **Why needed:**
+        - Load race state when judge panel opens
+        - Recover race state after disconnection
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Race state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RaceState'
+        '404':
+          description: Race not found
+
+  /api/races/{id}/record-lap:
+    post:
+      tags:
+        - Races
+      summary: Record a lap completion
+      description: |
+        Records when a rider crosses the finish line.
+        
+        **Why needed:**
+        - Judge taps rider number in Column 1
+        - System records: rider, lap number, timestamp, crossing order
+        - Broadcasts update to all connected clients via WebSocket
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - riderId
+              properties:
+                riderId:
+                  type: integer
+                  example: 5
+      responses:
+        '200':
+          description: Lap recorded successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  lapData:
+                    type: object
+                    properties:
+                      riderId:
+                        type: integer
+                        example: 5
+                      lapNumber:
+                        type: integer
+                        example: 3
+                      crossingOrder:
+                        type: integer
+                        example: 15
+                      timestamp:
+                        type: string
+                        format: date-time
+                        example: "2025-01-15T10:30:45Z"
+        '400':
+          description: Invalid race state or rider
+        '404':
+          description: Race or rider not found
+
+  /api/races/{id}/undo-lap:
+    post:
+      tags:
+        - Races
+      summary: Remove last lap entry (error correction)
+      description: |
+        Removes the last lap crossing entry for error correction.
+        
+        **Why needed:**
+        - Judge tapped wrong rider by mistake
+        - System removes last entry from Column 2, 3, or 4
+        - Broadcasts update to all clients
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - riderId
+              properties:
+                riderId:
+                  type: integer
+                  example: 5
+                lapNumber:
+                  type: integer
+                  description: Optional - specify which lap to remove
+                  example: 3
+      responses:
+        '200':
+          description: Lap entry removed successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+        '400':
+          description: No laps to undo for this rider
+        '404':
+          description: Race or rider not found
+
+  /api/races/{id}/finish:
+    post:
+      tags:
+        - Races
+      summary: Finish the race
+      description: |
+        Marks the race as finished and calculates final rankings.
+        
+        **Why needed:**
+        - Judge clicks "Finish Race" button
+        - System locks race state
+        - Calculates final rankings
+        - Broadcasts race_finished event via WebSocket
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Race finished successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  finalRankings:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        rank:
+                          type: integer
+                          example: 1
+                        riderId:
+                          type: integer
+                          example: 5
+                        riderNumber:
+                          type: integer
+                          example: 23
+                        riderName:
+                          type: string
+                          example: "علی محمدی"
+                        lapsCompleted:
+                          type: integer
+                          example: 10
+                        totalTime:
+                          type: string
+                          example: "15:23.456"
+        '400':
+          description: Race already finished
+        '404':
+          description: Race not found
+
+  /ws:
+    get:
+      tags:
+        - WebSocket
+      summary: WebSocket connection for real-time race updates
+      description: |
+        Establishes WebSocket connection for real-time race updates.
+        
+        **Why needed:**
+        - Judge panel needs instant updates when any judge records a lap
+        - Live Race screen shows real-time leaderboard
+        - Multiple devices (tablets/screens) stay synchronized
+        
+        **Connection URL:** `ws://localhost:8080/ws`
+        
+        **Query Parameters:**
+        - `raceId` (optional): Subscribe to specific race updates
+        
+        **Message Types Sent (Client → Server):**
+        
+        1. **Subscribe to Race:**
+        ```json
+        {
+          "type": "subscribe_race",
+          "raceId": 1
+        }
